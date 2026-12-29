@@ -23,7 +23,7 @@ class TuningKeyTest {
     private val ctx: Context = ApplicationProvider.getApplicationContext()
 
     @Test fun `the default has no A term, so older statistics keep their label`() {
-        assertEquals("T1.0 S0.5 K0.4 H64", OwnGestureDecoder.Tuning.DEFAULT.key)
+        assertEquals("T1.0 S0.5 K0.4 H24", OwnGestureDecoder.Tuning.DEFAULT.key)
         assertEquals(0.05f, Defaults.PREF_GESTURE_APOSTROPHE_SKIP_COST)
         assertEquals(0.05f, OwnGestureDecoder.Tuning.DEFAULT.apostropheSkip)
     }

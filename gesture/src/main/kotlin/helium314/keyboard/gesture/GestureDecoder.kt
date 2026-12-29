@@ -42,7 +42,7 @@ data class DecoderConfig(
      * words; and whether learned words count at all ("suggest learned words"). Settings, applied here rather than baked
      * into the vocabulary ([Vocabulary.Node.weight]; 2026-10-06). The app passes its own; these are its defaults.
      */
-    val learnedBoost: Int = 64,
+    val learnedBoost: Int = PhoneDecoderFactory.DEFAULT_HISTORY_BOOST,
     val learnedWords: Boolean = true,
     /**
      * Graded cost for the ends: per key width that a word's first / last letter lies from pen-down / pen-up beyond
@@ -115,7 +115,7 @@ data class DecoderConfig(
  * stop short of its key (2026-09-30); 3 = fast swipes lean on word frequency and get relaxed corner matching
  * (2026-10-01, Play 3000); 4 = the relaxation no longer lets forbidden alignments survive on fast swipes (Play 3001);
  * 5 = with the apostrophe setting on, apostrophe words are scored with and without the period-key detour (2026-10-31);
- * 6 = no smoothing of the path, and word frequency is added to the shape score, not multiplied in (2026-12-29).
+ * 6 = no smoothing of the path, and word frequency is added to the shape score, not multiplied in; the learned-word boost is 24, was 64 (2026-12-29).
  */
 const val DECODER_VERSION = 6
 

@@ -18,8 +18,13 @@ object PhoneDecoderFactory {
     const val DEFAULT_SLOWDOWN_WEIGHT = 0.5f
     /** Share of the inflection scorer in the blend; the rest is the whole-path location scorer (replay 2026-09-28: 0.4 beat 0.5). */
     const val DEFAULT_KUSHLER_WEIGHT = 0.4f
-    /** Added to a learned word's frequency (0..255 scale) in the swipe vocabulary. */
-    const val DEFAULT_HISTORY_BOOST = 64
+    /**
+     * Added to a learned word's frequency (0..255 scale) in the swipe vocabulary. 24 since 2026-12-29 ("170x feels crazy.
+     * perhaps 10x (~24)"; 24 is a stop of the setting's slider, 25 is not): 8.6 points double a word's frequency, so 64
+     * made a word used once about 170 times more common and it outranked clearly more common dictionary words
+     * (lounge over line, anyway over already). 24 is about 7 times.
+     */
+    const val DEFAULT_HISTORY_BOOST = 24
     /** Fast swipes: per key width per second over [DEFAULT_FAST_SPEED], the word frequency weighs this much more (replay 2026-10-01). */
     const val DEFAULT_FAST_COMMON_WORDS = 0.05f
     /** Fast swipes: per key width per second over [DEFAULT_FAST_SPEED], the corner match costs are divided down by this much. */
