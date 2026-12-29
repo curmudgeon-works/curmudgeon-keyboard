@@ -82,6 +82,17 @@ data class DecoderConfig(
     val frequencyEmphasisFromKeysPerSecond: Float = 12f,
     val frequencyEmphasisPerKeyPerSecond: Float = 0.05f,
     /**
+     * How word frequency enters the rank. 1 (the default since 2026-12-29) = added, the form of the AOSP tap decoder
+     * (language cost added to spatial cost), the 0–255 weight read once as the log probability it is:
+     * rank = shape + λ · (255 − weight) / 255, λ = [priorWeight] × the fast-swipe frequency weight above.
+     * 0 = the form until then, rank = shape × (frequency weight · ln(maxWeight / weight) + 1): the Swype patent's
+     * formula, which expects a count and so took the logarithm of a logarithm. Replays 2026-11-08: own 2,523 swipes with
+     * learned words +0.1 first choice, FUTO big-15 6,400 +1.2.
+     */
+    val priorMode: Int = 1,
+    /** λ of the added frequency cost at or below [frequencyEmphasisFromKeysPerSecond] (0.5 since 2026-12-29: own 2,961 swipes first word 69.2 → 70.1, last 30 days 63.5 → 66.3, FUTO 82.4 → 82.0; 0.75 was best on FUTO, 83.7, but made perfectly drawn rarer words lose to common ones). */
+    val priorWeight: Float = 0.5f,
+    /**
      * This share of a word's letters (rounded down; never the first or last) may lie outside the corridor and still
      * leave the word in the running: the scorer, not the filter, then judges the miss. 0 = off; 0.2 = one letter of a
      * 5–9 letter word, two of a 10–14 letter word.
@@ -103,9 +114,10 @@ data class DecoderConfig(
  * produced them. 1 = the 0.2.000 decoder (Swype-style picking, hybrid scorer); 2 = a corner after a long reach may
  * stop short of its key (2026-09-30); 3 = fast swipes lean on word frequency and get relaxed corner matching
  * (2026-10-01, Play 3000); 4 = the relaxation no longer lets forbidden alignments survive on fast swipes (Play 3001);
- * 5 = with the apostrophe setting on, apostrophe words are scored with and without the period-key detour (2026-10-31).
+ * 5 = with the apostrophe setting on, apostrophe words are scored with and without the period-key detour (2026-10-31);
+ * 6 = no smoothing of the path, and word frequency is added to the shape score, not multiplied in (2026-12-29).
  */
-const val DECODER_VERSION = 5
+const val DECODER_VERSION = 6
 
 class GestureDecoder(
     private val scorer: Scorer,
@@ -163,9 +175,11 @@ class GestureDecoder(
             for ((i, candidate) in candidates.withIndex()) {
                 val raw = s.score(gesture, candidate.sokgraph, geometry)
                 if (raw == Float.MAX_VALUE) continue
-                // patent ranking formula: score * (log(MAX_FREQ / word_frequency) + 1), lower is better;
-                // the log term weighs more for fast swipes (frequencyWeight 1 = the plain formula)
-                var rank = raw * (frequencyWeight * ln(maxFreq / candidate.frequency) + 1f)
+                // lower is better. Added (priorMode 1): shape + λ · (255 − weight) / 255, λ growing for fast swipes with the
+                // frequency weight. Multiplied (priorMode 0): the patent's score * (log(MAX_FREQ / word_frequency) + 1).
+                var rank = if (config.priorMode == 1)
+                    raw + config.priorWeight * frequencyWeight * (255f - candidate.frequency.coerceIn(0, 255).toFloat()) / 255f
+                else raw * (frequencyWeight * ln(maxFreq / candidate.frequency) + 1f)
                 if (config.endpointPenaltyPerKeyWidth > 0f) {
                     val sok = candidate.sokgraph.points
                     val p0 = gesture.points.first(); val p1 = gesture.points.last()
