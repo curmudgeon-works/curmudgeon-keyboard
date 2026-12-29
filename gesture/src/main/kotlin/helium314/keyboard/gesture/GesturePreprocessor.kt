@@ -8,8 +8,13 @@ import kotlin.math.sqrt
 data class PreprocessorConfig(
     /** Resample spacing as a fraction of key width. */
     val resampleSpacingKeyWidths: Float = 0.25f,
-    /** Moving-average smoothing half-window (points on each side), applied to raw input. */
-    val smoothingHalfWindow: Int = 1,
+    /**
+     * Moving-average smoothing half-window (points on each side), applied to raw input. 0 = off, the default since
+     * 2026-12-29: the average pulled every corner inwards, away from the key it reached for (a sharp corner sat 0.15 to
+     * 0.19 key widths further from its key after smoothing and resampling), and a replay of 2,961 own swipes read
+     * better without it (first choice 68.6 % to 69.2 %, last 14 days 62.1 % to 64.0 %). 1 = the decoder until then.
+     */
+    val smoothingHalfWindow: Int = 0,
     /** Base direction-change threshold (degrees) for ANGLE_THRESHOLD inflections. */
     val baseAngleThresholdDeg: Float = 55f,
     /** Angle-detection window: direction vectors span this many resampled points. */
